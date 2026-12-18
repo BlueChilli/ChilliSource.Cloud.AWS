@@ -130,4 +130,38 @@ public class S3StorageTests
 
         await Assert.ThrowsAsync<AmazonS3Exception>(() => _s3RemoteStorage.ExistsAsync("NoSuchBucket", CancellationToken.None));
     }
+
+    [Fact]
+    public async Task TryGetContentAsync_ShouldReturnFileWithSingleRequest()
+    {
+        var getObjectResponse = new GetObjectResponse() { ResponseStream = new MemoryStream(Encoding.UTF8.GetBytes("hello")) };
+        getObjectResponse.Headers.ContentLength = 5;
+        getObjectResponse.Headers.ContentType = "text/plain";
+        _amazonS3Client.Setup(x => x.GetObjectAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(getObjectResponse);
+
+        var response = await _s3RemoteStorage.TryGetContentAsync("testfile.txt", CancellationToken.None);
+
+        Assert.NotNull(response);
+        Assert.Equal("text/plain", response.ContentType);
+        _amazonS3Client.Verify(x => x.GetObjectMetadataAsync(It.IsAny<GetObjectMetadataRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task TryGetContentAsync_ShouldReturnNullIfFileDoesNotExist()
+    {
+        _amazonS3Client.Setup(x => x.GetObjectAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AmazonS3Exception(string.Empty, ErrorType.Sender, "NoSuchKey", string.Empty, HttpStatusCode.NotFound));
+
+        Assert.Null(await _s3RemoteStorage.TryGetContentAsync("testfile.txt", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TryGetContentAsync_ShouldThrowIfNoSuchBucketExists()
+    {
+        _amazonS3Client.Setup(x => x.GetObjectAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AmazonS3Exception("Test", ErrorType.Unknown, "NoSuchBucket", string.Empty, HttpStatusCode.NotFound));
+
+        await Assert.ThrowsAsync<AmazonS3Exception>(() => _s3RemoteStorage.TryGetContentAsync("testfile.txt", CancellationToken.None));
+    }
 }

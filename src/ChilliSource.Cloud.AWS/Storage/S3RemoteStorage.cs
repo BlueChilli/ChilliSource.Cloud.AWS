@@ -126,6 +126,25 @@ namespace ChilliSource.Cloud.AWS
             }
         }
 
+        public async Task<FileStorageResponse> TryGetContentAsync(string fileName, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrEmpty(fileName)) return null;
+
+            try
+            {
+                return await GetContentAsync(fileName, cancellationToken).IgnoreContext();
+            }
+            catch (AmazonS3Exception ex) when (IsFileNotFound(ex))
+            {
+                return null;
+            }
+        }
+
+        private static bool IsFileNotFound(AmazonS3Exception ex)
+        {
+            return !string.Equals(ex.ErrorCode, "NoSuchBucket") && ex.StatusCode == HttpStatusCode.NotFound;
+        }
+
         public async Task SaveAsync(Stream stream, string fileName, string contentType, CancellationToken cancellationToken)
         {
             await SaveAsync(stream, new FileStorageMetadataInfo()
@@ -175,13 +194,9 @@ namespace ChilliSource.Cloud.AWS
                     return await s3Client.GetObjectMetadataAsync(request, cancellationToken)
                                          .IgnoreContext();
                 }
-                catch (AmazonS3Exception ex)
+                catch (AmazonS3Exception ex) when (IsFileNotFound(ex))
                 {
-                    if (!string.Equals(ex.ErrorCode, "NoSuchBucket") && (ex.StatusCode == HttpStatusCode.NotFound))
-                    {
-                        return null;
-                    }
-                    throw;
+                    return null;
                 }
             }
         }
