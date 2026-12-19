@@ -21,8 +21,8 @@
 
   <ItemGroup>
     <Compile Include="..\CommonAssemblyInfo.cs" Link="Properties\CommonAssemblyInfo.cs" />
-    <PackageReference Include="AWSSDK.S3" Version="4.1.4.3" />
-    <PackageReference Include="ChilliSource.Cloud.Core" Version="2.0.0-alpha0192" />
+    <PackageReference Include="AWSSDK.S3" Version="4.1.100.2" />
+    <PackageReference Include="ChilliSource.Cloud.Core" Version="2.0.1-alpha0195" />
   </ItemGroup>
 
 </Project>
