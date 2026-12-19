@@ -2,6 +2,9 @@
 
   <PropertyGroup>
     <TargetFrameworks>net10.0</TargetFrameworks>
+    <!-- xunit.v3 4.x runs on Microsoft.Testing.Platform by default, which the .NET 10 SDK's
+         VSTest-based dotnet test (used by build.cake) rejects. Run through xunit.runner.visualstudio. -->
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
   </PropertyGroup>
 
   <ItemGroup>
